@@ -5,6 +5,10 @@ on:
     branches:
       - main
       - master
+  workflow_run:
+    workflows: ['Weekly Food Trends Update']
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:

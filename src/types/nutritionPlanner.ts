@@ -95,6 +95,18 @@ export interface FoodTrendIdea {
   guiltyPleasureMatches?: string[];
   ingredients: Omit<RecipeIngredient, 'id'>[];
   instructions: string;
+  sourceUrl?: string;
+  publishedAt?: string;
+  isWeeklyFresh?: boolean;
+}
+
+export interface LiveFoodTrendsFeed {
+  updatedAt: string;
+  nextUpdateAt: string;
+  scheduleLabel: string;
+  weekLabel: string;
+  source: 'youtube-gemini' | 'youtube-feed' | 'curated-rotation';
+  trends: FoodTrendIdea[];
 }
 
 export interface MealPlanEntry {

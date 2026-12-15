@@ -1,0 +1,351 @@
+{
+  "updatedAt": "2026-12-15T17:51:42.895Z",
+  "nextUpdateAt": "2026-12-20T18:00:00.000Z",
+  "scheduleLabel": "Jeden Sonntag gegen 19:00 Uhr (automatisch)",
+  "weekLabel": "KW 51 / 2026",
+  "source": "youtube-gemini",
+  "trends": [
+    {
+      "id": "live-2026-w51-abnehm-rezepte-500",
+      "title": "High-Protein Abnehm-Bowl mit Hähnchen",
+      "subtitle": "Einfaches und schnelles Gericht mit unter 500 Kalorien.",
+      "imageUrl": "https://i.ytimg.com/vi/f3knLCHpeAc/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=f3knLCHpeAc",
+      "platform": "YouTube",
+      "trendReason": "Ideal für die Diät, da es extrem sättigt und über 40g Protein liefert.",
+      "category": "lunch",
+      "dietTags": [
+        "high_protein",
+        "balanced"
+      ],
+      "foodTags": [
+        "hähnchen",
+        "gemüse",
+        "reis"
+      ],
+      "prepMinutes": 20,
+      "servings": 1,
+      "caloriesKcal": 490,
+      "proteinG": 45,
+      "carbsG": 42,
+      "fatG": 12,
+      "isGuiltyPleasureAlternative": false,
+      "guiltyPleasureMatches": [],
+      "ingredients": [
+        {
+          "name": "Hähnchenbrustfilet",
+          "amount": 180,
+          "unit": "g",
+          "store": "Aldi"
+        },
+        {
+          "name": "Basmati Reis (gegart)",
+          "amount": 150,
+          "unit": "g",
+          "store": "Lidl"
+        },
+        {
+          "name": "Gemüsemix",
+          "amount": 200,
+          "unit": "g",
+          "store": "Rewe"
+        },
+        {
+          "name": "Olivenöl",
+          "amount": 5,
+          "unit": "ml",
+          "store": "Aldi"
+        }
+      ],
+      "instructions": "1. Hähnchenbrust in kleine Würfel schneiden und mit Gewürzen anbraten.\n2. Reis nach Packungsanleitung kochen.\n3. Gemüse in der Pfanne kurz mit anbraten.\n4. Alles in einer Schüssel anrichten und genießen.",
+      "publishedAt": "2026-12-15T17:51:42.895Z",
+      "isWeeklyFresh": true
+    },
+    {
+      "id": "live-2026-w51-schnelles-abendessen",
+      "title": "Schnelles Protein-Abendessen",
+      "subtitle": "Steht in nur 10 Minuten auf dem Tisch und hat nur 400 kcal.",
+      "imageUrl": "https://i.ytimg.com/vi/lg_E2zCmjR0/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=lg_E2zCmjR0",
+      "platform": "YouTube",
+      "trendReason": "Der perfekte Feierabend-Snack für alle, die abnehmen wollen, aber wenig Zeit haben.",
+      "category": "dinner",
+      "dietTags": [
+        "high_protein",
+        "low_carb"
+      ],
+      "foodTags": [
+        "ei",
+        "gemüse",
+        "feta"
+      ],
+      "prepMinutes": 10,
+      "servings": 1,
+      "caloriesKcal": 410,
+      "proteinG": 36,
+      "carbsG": 12,
+      "fatG": 24,
+      "isGuiltyPleasureAlternative": false,
+      "guiltyPleasureMatches": [],
+      "ingredients": [
+        {
+          "name": "Eier",
+          "amount": 3,
+          "unit": "Stück",
+          "store": "Lidl"
+        },
+        {
+          "name": "Feta light",
+          "amount": 50,
+          "unit": "g",
+          "store": "Rewe"
+        },
+        {
+          "name": "Tomaten",
+          "amount": 150,
+          "unit": "g",
+          "store": "Aldi"
+        },
+        {
+          "name": "Spinat",
+          "amount": 100,
+          "unit": "g",
+          "store": "Penny"
+        }
+      ],
+      "instructions": "1. Tomaten und Spinat in einer Pfanne kurz dünsten.\n2. Eier verquirlen und über das Gemüse geben.\n3. Feta darüber bröseln und stocken lassen.",
+      "publishedAt": "2026-12-15T17:51:42.895Z",
+      "isWeeklyFresh": true
+    },
+    {
+      "id": "live-2026-w51-virale-burrito-mealprep",
+      "title": "Virale Burrito Mealprep",
+      "subtitle": "Perfekt zum Vorkochen und Einfrieren für stressige Tage.",
+      "imageUrl": "https://i.ytimg.com/vi/ByBEUfBMlLM/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=ByBEUfBMlLM",
+      "platform": "YouTube",
+      "trendReason": "Geht viral, weil Meal Prep den Ernährungsalltag unheimlich erleichtert.",
+      "category": "main",
+      "dietTags": [
+        "high_protein",
+        "balanced"
+      ],
+      "foodTags": [
+        "wrap",
+        "hackfleisch",
+        "bohnen"
+      ],
+      "prepMinutes": 30,
+      "servings": 4,
+      "caloriesKcal": 480,
+      "proteinG": 38,
+      "carbsG": 45,
+      "fatG": 15,
+      "isGuiltyPleasureAlternative": false,
+      "guiltyPleasureMatches": [],
+      "ingredients": [
+        {
+          "name": "Vollkorn Tortilla Wraps",
+          "amount": 4,
+          "unit": "Stück",
+          "store": "Rewe"
+        },
+        {
+          "name": "Rinderhackfleisch mager",
+          "amount": 400,
+          "unit": "g",
+          "store": "Lidl"
+        },
+        {
+          "name": "Kidneybohnen",
+          "amount": 200,
+          "unit": "g",
+          "store": "Aldi"
+        },
+        {
+          "name": "Passierte Tomaten",
+          "amount": 150,
+          "unit": "g",
+          "store": "Penny"
+        }
+      ],
+      "instructions": "1. Hackfleisch anbraten, Bohnen und Tomaten hinzufügen.\n2. Die Masse auf den Wraps verteilen und fest einrollen.\n3. Einzeln einpacken und einfrieren oder direkt genießen.",
+      "publishedAt": "2026-12-15T17:51:42.895Z",
+      "isWeeklyFresh": true
+    },
+    {
+      "id": "live-2026-w51-fitness-wrap-haehnchen",
+      "title": "Fitness Wrap mit Hähnchen",
+      "subtitle": "Proteinreiches 15-Minuten-Rezept für den großen Hunger.",
+      "imageUrl": "https://i.ytimg.com/vi/eP61458dI-U/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=eP61458dI-U",
+      "platform": "YouTube",
+      "trendReason": "Klassisches Streetfood neu interpretiert als High-Protein-Fitnessversion.",
+      "category": "lunch",
+      "dietTags": [
+        "high_protein",
+        "balanced"
+      ],
+      "foodTags": [
+        "wrap",
+        "hähnchen",
+        "salat"
+      ],
+      "prepMinutes": 15,
+      "servings": 1,
+      "caloriesKcal": 430,
+      "proteinG": 40,
+      "carbsG": 38,
+      "fatG": 11,
+      "isGuiltyPleasureAlternative": true,
+      "guiltyPleasureMatches": [
+        "Döner",
+        "Fast Food"
+      ],
+      "ingredients": [
+        {
+          "name": "Tortilla Wrap",
+          "amount": 1,
+          "unit": "Stück",
+          "store": "Rewe"
+        },
+        {
+          "name": "Hähnchenbrust",
+          "amount": 150,
+          "unit": "g",
+          "store": "Aldi"
+        },
+        {
+          "name": "Magerquark",
+          "amount": 50,
+          "unit": "g",
+          "store": "Lidl"
+        },
+        {
+          "name": "Eisbergsalat",
+          "amount": 50,
+          "unit": "g",
+          "store": "Penny"
+        }
+      ],
+      "instructions": "1. Hähnchenbrust in Streifen anbraten.\n2. Magerquark mit Kräutern verrühren und auf den Wrap streichen.\n3. Salat und Hähnchen darauf geben, einrollen und kurz anrösten.",
+      "publishedAt": "2026-12-15T17:51:42.895Z",
+      "isWeeklyFresh": true
+    },
+    {
+      "id": "live-2026-w51-chicken-crunch-wrap",
+      "title": "Proteinreiche Chicken Crunch Wraps",
+      "subtitle": "Super knusprig und ideal für die Meal-Prep-Woche.",
+      "imageUrl": "https://i.ytimg.com/vi/AYNvbkN1gvA/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=AYNvbkN1gvA",
+      "platform": "YouTube",
+      "trendReason": "Verbindet den Crunch von Fast Food mit hervorragenden Fitness-Makros.",
+      "category": "lunch",
+      "dietTags": [
+        "high_protein",
+        "balanced"
+      ],
+      "foodTags": [
+        "hähnchen",
+        "crunch",
+        "wrap"
+      ],
+      "prepMinutes": 20,
+      "servings": 1,
+      "caloriesKcal": 460,
+      "proteinG": 42,
+      "carbsG": 40,
+      "fatG": 13,
+      "isGuiltyPleasureAlternative": true,
+      "guiltyPleasureMatches": [
+        "Crunchwrap",
+        "Burger"
+      ],
+      "ingredients": [
+        {
+          "name": "Tortilla Wrap",
+          "amount": 1,
+          "unit": "Stück",
+          "store": "Rewe"
+        },
+        {
+          "name": "Hähnchenbrust",
+          "amount": 160,
+          "unit": "g",
+          "store": "Aldi"
+        },
+        {
+          "name": "Cornflakes (ungesüßt)",
+          "amount": 20,
+          "unit": "g",
+          "store": "Lidl"
+        },
+        {
+          "name": "Joghurt-Soße",
+          "amount": 40,
+          "unit": "g",
+          "store": "Penny"
+        }
+      ],
+      "instructions": "1. Hähnchen in zerkleinerten Cornflakes wälzen und anbraten.\n2. Wrap mit Soße bestreichen, Fleisch und Salat hinzufügen.\n3. Zusammenklappen und in der Pfanne knusprig anbraten.",
+      "publishedAt": "2026-12-15T17:51:42.895Z",
+      "isWeeklyFresh": true
+    },
+    {
+      "id": "live-2026-w51-fladenbrot-huettenkaese",
+      "title": "Fladenbrot mit Hüttenkäse",
+      "subtitle": "Schnelles Rezept für proteinreiche Wraps und Toppings.",
+      "imageUrl": "https://i.ytimg.com/vi/wVT50ZR6sl0/hqdefault.jpg",
+      "sourceUrl": "https://www.youtube.com/watch?v=wVT50ZR6sl0",
+      "platform": "YouTube",
+      "trendReason": "Hüttenkäse ist der aktuelle High-Protein-Star in der Fitness-Küche.",
+      "category": "breakfast",
+      "dietTags": [
+        "high_protein",
+        "vegetarian"
+      ],
+      "foodTags": [
+        "hüttenkaese",
+        "brot",
+        "eiweiss"
+      ],
+      "prepMinutes": 10,
+      "servings": 1,
+      "caloriesKcal": 380,
+      "proteinG": 32,
+      "carbsG": 44,
+      "fatG": 6,
+      "isGuiltyPleasureAlternative": false,
+      "guiltyPleasureMatches": [],
+      "ingredients": [
+        {
+          "name": "Vollkornbrot",
+          "amount": 2,
+          "unit": "Scheiben",
+          "store": "Aldi"
+        },
+        {
+          "name": "Hüttenkäse",
+          "amount": 150,
+          "unit": "g",
+          "store": "Lidl"
+        },
+        {
+          "name": "Gurke",
+          "amount": 80,
+          "unit": "g",
+          "store": "Rewe"
+        },
+        {
+          "name": "Schnittlauch",
+          "amount": 10,
+          "unit": "g",
+          "store": "Penny"
+        }
+      ],
+      "instructions": "1. Brot leicht antoasten.\n2. Hüttenkäse großzügig darauf verteilen.\n3. Mit Gurkenscheiben und Schnittlauch garnieren.",
+      "publishedAt": "2026-12-15T17:51:42.895Z",
+      "isWeeklyFresh": true
+    }
+  ]
+}

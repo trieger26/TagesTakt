@@ -1,10 +1,19 @@
 import { resolvePublicAssetUrl } from './assetUrl';
 import type {
+  DietStyle,
   FoodTrendIdea,
+  LiveFoodTrendsFeed,
   NewRecipe,
   NutritionPreferences,
+  RecipeCategory,
   TrendFeedback,
 } from '../types/nutritionPlanner';
+
+export const DEFAULT_TRENDS_SCHEDULE_LABEL = 'Jeden Sonntag gegen 19:00 Uhr (automatisch)';
+
+let cachedLiveTrendsFeed: LiveFoodTrendsFeed | null = null;
+let cachedLiveTrendsLoadedAt = 0;
+const LIVE_TRENDS_CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const FOOD_TREND_CATALOG: FoodTrendIdea[] = [
   {
@@ -356,6 +365,7 @@ export function rankFoodTrendsForUser(
   feedbackList: TrendFeedback[],
   existingSourceTrendIds: Set<string>,
   remainingKcalToday?: number | null,
+  catalog: FoodTrendIdea[] = FOOD_TREND_CATALOG,
 ): ScoredTrendIdea[] {
   const feedbackMap = new Map(feedbackList.map((f) => [f.trend_id, f]));
   const liked = (preferences?.liked_foods ?? []).map(normalizeToken).filter(Boolean);
@@ -363,7 +373,7 @@ export function rankFoodTrendsForUser(
   const guilty = (preferences?.guilty_pleasures ?? []).map(normalizeToken).filter(Boolean);
   const dietStyle = preferences?.diet_style ?? 'balanced';
 
-  const scored: ScoredTrendIdea[] = FOOD_TREND_CATALOG.map((trend) => {
+  const scored: ScoredTrendIdea[] = catalog.map((trend) => {
     const searchable = [
       trend.title,
       trend.subtitle,
@@ -376,6 +386,10 @@ export function rankFoodTrendsForUser(
     let score = 50;
     const matchReasons: string[] = [];
     const dislikedConflicts: string[] = [];
+
+    if (trend.isWeeklyFresh) {
+      score += 12;
+    }
 
     if (trend.dietTags.includes(dietStyle)) {
       score += 20;
@@ -445,8 +459,209 @@ export function rankFoodTrendsForUser(
 
 export function getTrendImageUrl(sourceTrendId: string | null | undefined): string | undefined {
   if (!sourceTrendId) return undefined;
-  const raw = FOOD_TREND_CATALOG.find((t) => t.id === sourceTrendId)?.imageUrl;
+  const liveRaw = cachedLiveTrendsFeed?.trends.find((t) => t.id === sourceTrendId)?.imageUrl;
+  const raw = liveRaw ?? FOOD_TREND_CATALOG.find((t) => t.id === sourceTrendId)?.imageUrl;
   return raw ? resolvePublicAssetUrl(raw) : undefined;
+}
+
+const VALID_CATEGORIES = new Set<RecipeCategory>([
+  'breakfast',
+  'lunch',
+  'dinner',
+  'main',
+  'dessert',
+  'snack',
+]);
+
+const VALID_DIET_STYLES = new Set<DietStyle>([
+  'balanced',
+  'high_protein',
+  'low_carb',
+  'mediterranean',
+  'vegetarian',
+  'vegan',
+  'flexitarian',
+]);
+
+const VALID_PLATFORMS = new Set<FoodTrendIdea['platform']>(['TikTok', 'Instagram', 'YouTube']);
+
+export function computeNextWeeklyTrendUpdate(fromDate: Date = new Date()): Date {
+  // Nächster Sonntag 18:00 UTC (~19:00 MEZ / 20:00 MESZ)
+  const target = new Date(fromDate.getTime());
+  const day = target.getUTCDay(); // 0 = Sonntag
+  let daysUntilSunday = (7 - day) % 7;
+  if (daysUntilSunday === 0 && target.getUTCHours() >= 18) {
+    daysUntilSunday = 7;
+  }
+  target.setUTCDate(target.getUTCDate() + daysUntilSunday);
+  target.setUTCHours(18, 0, 0, 0);
+  return target;
+}
+
+export function parseLiveFoodTrendsFeed(raw: unknown): LiveFoodTrendsFeed | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.trends)) return null;
+
+  const validTrends: FoodTrendIdea[] = [];
+  for (const item of obj.trends) {
+    if (!item || typeof item !== 'object') continue;
+    const t = item as Record<string, unknown>;
+    const id = typeof t.id === 'string' ? t.id.trim() : '';
+    const title = typeof t.title === 'string' ? t.title.trim() : '';
+    const subtitle = typeof t.subtitle === 'string' ? t.subtitle.trim() : '';
+    const imageUrl = typeof t.imageUrl === 'string' ? t.imageUrl.trim() : '';
+    const instructions = typeof t.instructions === 'string' ? t.instructions.trim() : '';
+    const category = typeof t.category === 'string' && VALID_CATEGORIES.has(t.category as RecipeCategory)
+      ? (t.category as RecipeCategory)
+      : 'main';
+    const platform =
+      typeof t.platform === 'string' && VALID_PLATFORMS.has(t.platform as FoodTrendIdea['platform'])
+        ? (t.platform as FoodTrendIdea['platform'])
+        : 'YouTube';
+    const caloriesKcal = Math.round(Number(t.caloriesKcal));
+    const proteinG = Math.round(Number(t.proteinG));
+    const carbsG = Math.round(Number(t.carbsG));
+    const fatG = Math.round(Number(t.fatG));
+    if (
+      !id ||
+      !title ||
+      !imageUrl ||
+      !instructions ||
+      !Number.isFinite(caloriesKcal) ||
+      caloriesKcal < 80 ||
+      caloriesKcal > 1400 ||
+      !Array.isArray(t.ingredients) ||
+      t.ingredients.length === 0
+    ) {
+      continue;
+    }
+
+    const ingredients = t.ingredients
+      .filter((ing): ing is Record<string, unknown> => Boolean(ing && typeof ing === 'object'))
+      .map((ing) => ({
+        name: String(ing.name ?? '').trim(),
+        amount: ing.amount != null && Number.isFinite(Number(ing.amount)) ? Number(ing.amount) : null,
+        unit: String(ing.unit ?? 'g').trim() || 'g',
+        store: String(ing.store ?? 'Lidl').trim() || 'Lidl',
+      }))
+      .filter((ing) => ing.name.length > 0);
+
+    if (ingredients.length === 0) continue;
+
+    const dietTags = Array.isArray(t.dietTags)
+      ? (t.dietTags.filter(
+          (d): d is DietStyle => typeof d === 'string' && VALID_DIET_STYLES.has(d as DietStyle),
+        ) as DietStyle[])
+      : (['high_protein', 'balanced'] as DietStyle[]);
+
+    const foodTags = Array.isArray(t.foodTags)
+      ? t.foodTags.map((f) => String(f).trim().toLowerCase()).filter(Boolean)
+      : [];
+
+    validTrends.push({
+      id,
+      title,
+      subtitle: subtitle || 'Frischer Social-Media-Trend mit starkem Eiweiß-Kalorien-Verhältnis',
+      imageUrl,
+      platform,
+      trendReason:
+        typeof t.trendReason === 'string' && t.trendReason.trim()
+          ? t.trendReason.trim()
+          : 'Diese Woche neu in den Social-Media-Food-Trends entdeckt.',
+      category,
+      dietTags: dietTags.length > 0 ? dietTags : ['high_protein', 'balanced'],
+      foodTags,
+      prepMinutes: Math.max(3, Math.min(90, Math.round(Number(t.prepMinutes) || 15))),
+      servings: Math.max(1, Math.min(8, Math.round(Number(t.servings) || 1))),
+      caloriesKcal,
+      proteinG: Math.max(0, Number.isFinite(proteinG) ? proteinG : 25),
+      carbsG: Math.max(0, Number.isFinite(carbsG) ? carbsG : 30),
+      fatG: Math.max(0, Number.isFinite(fatG) ? fatG : 12),
+      isGuiltyPleasureAlternative: Boolean(t.isGuiltyPleasureAlternative),
+      guiltyPleasureMatches: Array.isArray(t.guiltyPleasureMatches)
+        ? t.guiltyPleasureMatches.map((m) => String(m).trim().toLowerCase()).filter(Boolean)
+        : undefined,
+      ingredients,
+      instructions,
+      sourceUrl:
+        typeof t.sourceUrl === 'string' && /^https?:\/\//i.test(t.sourceUrl.trim())
+          ? t.sourceUrl.trim()
+          : undefined,
+      publishedAt: typeof t.publishedAt === 'string' ? t.publishedAt : undefined,
+      isWeeklyFresh: true,
+    });
+  }
+
+  if (validTrends.length === 0) return null;
+
+  const updatedAt =
+    typeof obj.updatedAt === 'string' && !Number.isNaN(Date.parse(obj.updatedAt))
+      ? obj.updatedAt
+      : new Date().toISOString();
+  const nextUpdateAt =
+    typeof obj.nextUpdateAt === 'string' && !Number.isNaN(Date.parse(obj.nextUpdateAt))
+      ? obj.nextUpdateAt
+      : computeNextWeeklyTrendUpdate(new Date(updatedAt)).toISOString();
+
+  const source =
+    obj.source === 'youtube-gemini' ||
+    obj.source === 'youtube-feed' ||
+    obj.source === 'curated-rotation'
+      ? obj.source
+      : 'curated-rotation';
+
+  return {
+    updatedAt,
+    nextUpdateAt,
+    scheduleLabel:
+      typeof obj.scheduleLabel === 'string' && obj.scheduleLabel.trim()
+        ? obj.scheduleLabel.trim()
+        : DEFAULT_TRENDS_SCHEDULE_LABEL,
+    weekLabel: typeof obj.weekLabel === 'string' ? obj.weekLabel.trim() : '',
+    source,
+    trends: validTrends,
+  };
+}
+
+export function mergeLiveAndCuratedTrends(
+  liveTrends: FoodTrendIdea[],
+  curatedCatalog: FoodTrendIdea[] = FOOD_TREND_CATALOG,
+): FoodTrendIdea[] {
+  const seenIds = new Set<string>();
+  const seenTitles = new Set<string>();
+  const merged: FoodTrendIdea[] = [];
+
+  for (const item of [...liveTrends, ...curatedCatalog]) {
+    const normTitle = item.title.trim().toLowerCase();
+    if (seenIds.has(item.id) || seenTitles.has(normTitle)) continue;
+    seenIds.add(item.id);
+    seenTitles.add(normTitle);
+    merged.push(item);
+  }
+  return merged;
+}
+
+export async function loadLiveFoodTrendsFeed(): Promise<LiveFoodTrendsFeed | null> {
+  const now = Date.now();
+  if (cachedLiveTrendsFeed && now - cachedLiveTrendsLoadedAt < LIVE_TRENDS_CACHE_TTL_MS) {
+    return cachedLiveTrendsFeed;
+  }
+
+  try {
+    const url = resolvePublicAssetUrl('/trends/live-trends.json');
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (!res.ok) return cachedLiveTrendsFeed;
+    const raw = (await res.json()) as unknown;
+    const parsed = parseLiveFoodTrendsFeed(raw);
+    if (parsed) {
+      cachedLiveTrendsFeed = parsed;
+      cachedLiveTrendsLoadedAt = now;
+    }
+    return parsed;
+  } catch {
+    return cachedLiveTrendsFeed;
+  }
 }
 
 export function trendToNewRecipe(trend: FoodTrendIdea): NewRecipe {

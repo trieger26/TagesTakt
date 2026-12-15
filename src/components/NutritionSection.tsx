@@ -10,11 +10,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Flame,
   Heart,
   Mic,
   MicOff,
   Plus,
+  RefreshCw,
   Search,
   Settings2,
   ShoppingBasket,
@@ -36,8 +38,13 @@ import {
   summarizeDayMealNutrition,
 } from '../lib/nutritionPlanner';
 import {
+  DEFAULT_TRENDS_SCHEDULE_LABEL,
+  FOOD_TREND_CATALOG,
   buildStarterRecipes,
+  computeNextWeeklyTrendUpdate,
   getTrendImageUrl,
+  loadLiveFoodTrendsFeed,
+  mergeLiveAndCuratedTrends,
   rankFoodTrendsForUser,
   trendToNewRecipe,
 } from '../lib/foodTrends';
@@ -64,6 +71,7 @@ import { summarizeFoodLogDay } from '../lib/foodLog';
 import type {
   FoodLogEntry,
   FoodTrendIdea,
+  LiveFoodTrendsFeed,
   MealPlanEntry,
   MealSlot,
   NewFoodLogEntry,
@@ -263,6 +271,20 @@ export function NutritionSection({
 
   // Trend-Filter & Planer-Einkaufszettel-Status
   const [hideDislikedTrends, setHideDislikedTrends] = useState(true);
+  const [liveTrendsFeed, setLiveTrendsFeed] = useState<LiveFoodTrendsFeed | null>(null);
+
+  useEffect(() => {
+    if (!showTrends) return;
+    let active = true;
+    void loadLiveFoodTrendsFeed().then((feed) => {
+      if (active && feed) {
+        setLiveTrendsFeed(feed);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [showTrends]);
   const [savingTrendId, setSavingTrendId] = useState<string | null>(null);
   const [expandedTrendId, setExpandedTrendId] = useState<string | null>(null);
   const [plannerShoppingBusy, setPlannerShoppingBusy] = useState<'day' | 'week' | null>(null);
@@ -408,12 +430,21 @@ export function NutritionSection({
     [recipes],
   );
 
+  const activeTrendCatalog = useMemo(
+    () =>
+      liveTrendsFeed && liveTrendsFeed.trends.length > 0
+        ? mergeLiveAndCuratedTrends(liveTrendsFeed.trends, FOOD_TREND_CATALOG)
+        : FOOD_TREND_CATALOG,
+    [liveTrendsFeed],
+  );
+
   const rankedTrends = useMemo(() => {
     const all = rankFoodTrendsForUser(
       preferences,
       trendFeedback,
       existingSourceTrendIds,
       remainingKcalSelectedDay,
+      activeTrendCatalog,
     );
     return hideDislikedTrends
       ? all.filter((item) => item.feedback?.status !== 'disliked')
@@ -423,8 +454,35 @@ export function NutritionSection({
     trendFeedback,
     existingSourceTrendIds,
     remainingKcalSelectedDay,
+    activeTrendCatalog,
     hideDislikedTrends,
   ]);
+
+  const trendsUpdateInfo = useMemo(() => {
+    const nextDate = liveTrendsFeed?.nextUpdateAt
+      ? new Date(liveTrendsFeed.nextUpdateAt)
+      : computeNextWeeklyTrendUpdate();
+    const updatedLabel = liveTrendsFeed?.updatedAt
+      ? new Date(liveTrendsFeed.updatedAt).toLocaleDateString('de-DE', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      : null;
+    const nextLabel = nextDate.toLocaleDateString('de-DE', {
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    return {
+      scheduleLabel: liveTrendsFeed?.scheduleLabel ?? DEFAULT_TRENDS_SCHEDULE_LABEL,
+      weekLabel: liveTrendsFeed?.weekLabel ?? '',
+      updatedLabel,
+      nextLabel,
+      freshCount: liveTrendsFeed?.trends.length ?? 0,
+    };
+  }, [liveTrendsFeed]);
 
   const openShoppingCount = useMemo(
     () => shoppingListItems.filter((i) => !i.is_checked).length,
@@ -1561,6 +1619,25 @@ export function NutritionSection({
                 <span>„War nichts“ ausblenden</span>
               </label>
             </div>
+
+            {/* Klarer Kommentar zur automatischen wöchentlichen Erneuerung */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-fuchsia-200/70 bg-white/80 px-3.5 py-2 text-xs text-slate-600 dark:border-fuchsia-900/40 dark:bg-slate-900/70 dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <RefreshCw className="h-3.5 w-3.5 shrink-0 text-fuchsia-600 dark:text-fuchsia-400" />
+                <span>
+                  <strong>Automatische Erneuerung:</strong> {trendsUpdateInfo.scheduleLabel}
+                </span>
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {trendsUpdateInfo.updatedLabel ? (
+                  <>
+                    Stand: <strong>{trendsUpdateInfo.updatedLabel}</strong>
+                    {trendsUpdateInfo.weekLabel ? ` (${trendsUpdateInfo.weekLabel})` : ''} ·{' '}
+                  </>
+                ) : null}
+                Nächstes Update: <strong>{trendsUpdateInfo.nextLabel}</strong> (~19:00 Uhr)
+              </span>
+            </div>
           </section>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -1584,6 +1661,11 @@ export function NutritionSection({
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/65 via-slate-950/20 to-transparent" />
 
                       <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                        {trend.isWeeklyFresh && (
+                          <span className="rounded-full bg-fuchsia-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                            NEU{trendsUpdateInfo.weekLabel ? ` · ${trendsUpdateInfo.weekLabel.split(' ')[0]} ${trendsUpdateInfo.weekLabel.split(' ')[1] ?? ''}` : ''}
+                          </span>
+                        )}
                         <span className="rounded-full bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
                           {trend.platform}-Trend
                         </span>
@@ -1663,13 +1745,26 @@ export function NutritionSection({
                           </span>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setExpandedTrendId(isExpanded ? null : trend.id)}
-                          className="text-[11px] font-bold text-teal-700 hover:underline dark:text-teal-400"
-                        >
-                          {isExpanded ? 'Details ausblenden' : 'Zutaten & Rezept ansehen'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {trend.sourceUrl && (
+                            <a
+                              href={trend.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-fuchsia-700 hover:underline dark:text-fuchsia-400"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              <span>Trend-Video</span>
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setExpandedTrendId(isExpanded ? null : trend.id)}
+                            className="text-[11px] font-bold text-teal-700 hover:underline dark:text-teal-400"
+                          >
+                            {isExpanded ? 'Details ausblenden' : 'Zutaten & Rezept ansehen'}
+                          </button>
+                        </div>
                       </div>
 
                       {isExpanded && (
