@@ -157,6 +157,7 @@ export function TrainingSection({
   const [preferredEquipment, setPreferredEquipment] = useState<EquipmentType[]>(
     LOCATION_META.gym.defaultEquipment,
   );
+  const [showEquipmentFilter, setShowEquipmentFilter] = useState(false);
 
   // Modals & UI-Zustände
   const [editingPlan, setEditingPlan] = useState<TrainingPlan | null | 'new'>(null);
@@ -510,46 +511,54 @@ export function TrainingSection({
           />
         ) : (
           <div className="space-y-5">
-            {/* Gym vs. Zuhause & Ausrüstungs-Abfrage */}
-            <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                    Wo & womit trainierst du heute?
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Standard: Fitnessstudio – jederzeit umschaltbar auf Zuhause & passende Ausrüstung
-                  </p>
+            {/* Kompakter Ort- & aufklappbarer Geräte-Filter (damit Workout-Start sofort im Fokus steht) */}
+            <div className="rounded-3xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs sm:px-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                    {(
+                      [
+                        { id: 'gym', label: 'Fitnessstudio', icon: Dumbbell },
+                        { id: 'home', label: 'Zuhause', icon: Home },
+                        { id: 'both', label: 'Alle', icon: Sparkles },
+                      ] as Array<{ id: TrainingLocation; label: string; icon: typeof Dumbbell }>
+                    ).map((opt) => {
+                      const Icon = opt.icon;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleLocationSelect(opt.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                            preferredLocation === opt.id
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="inline-flex rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
-                  {(
-                    [
-                      { id: 'gym', label: 'Fitnessstudio', icon: Dumbbell },
-                      { id: 'home', label: 'Zuhause', icon: Home },
-                      { id: 'both', label: 'Alle', icon: Sparkles },
-                    ] as Array<{ id: TrainingLocation; label: string; icon: typeof Dumbbell }>
-                  ).map((opt) => {
-                    const Icon = opt.icon;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => handleLocationSelect(opt.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                          preferredLocation === opt.id
-                            ? 'bg-emerald-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        <span>{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowEquipmentFilter((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  <span>Geräte-Filter ({preferredEquipment.length})</span>
+                  {showEquipmentFilter ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              {showEquipmentFilter && (
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
                 {EQUIPMENT_ORDER.map((eq) => {
                   const active = preferredEquipment.includes(eq);
                   return (
@@ -569,6 +578,7 @@ export function TrainingSection({
                   );
                 })}
               </div>
+              )}
             </div>
 
             {/* Starter-Pläne laden, falls noch kein Plan vorhanden */}

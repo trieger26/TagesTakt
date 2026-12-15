@@ -73,7 +73,8 @@
 - [x] Individuelle Bereichs- & Inhaltsauswahl im Profil (Haken für Haupt-Tabs, Kennzahlen & Unterfunktionen + 4 Schnell-Vorlagen *Vollumfang / Kompakt / Training & Ernährung / Minimalistisch*, Direktbutton **„Ansicht“** in der Kopfzeile, Migration `009_phase5_feature_settings.sql` inkl. LocalStorage-Fallback & Unit-Tests)
 - [x] Energie- & Smartphone-Akku-Optimierung (inhaltsneutral): Code-Splitting & Vite-Vendor-Chunking, bedarfsgerechtes Supabase-Laden nach Profil-Haken, Google-Kalender-Fenster-Cache, gebündelte DB-/Storage-Writes (Check-in, Draft, Lautstärke), isolierte Live-Workout-Timer ohne Vollseiten-Rerenders, `visibilitychange`-Pausierung & Wake Lock, On-Demand-YouTube-Player & Lazy-Image-Decoding
 - [x] GitHub-Pages-Deployment & 1-Klick-Demo-Modus für Freunde (`.github/workflows/deploy-pages.yml`, `BASE_URL`-sichere Asset-Pfade, voll interaktiver Demo-Modus inkl. `?demo=1`-Direktlink & isolierte eigene Konten per Supabase RLS)
-- [ ] Übergreifende Optimierungen & besseres Gesamtzusammenspiel über alle Bereiche (Übersicht, Tagesplan, Training, Ernährung & Motivation) – nächster Schritt
+- [x] UX- & Orientierungs-Aufraumpaket (schlanker Header mit Menü-Popover, Smartphone-Bottom-Nav, Startseite geteilt in *Heute* vs. *Waage & Verlauf*, kompakter Coach-Impuls, kontextbezogene Einzel-Buttons in *Ernährung*, einklappbarer Geräte-Filter im *Training*, schmale Google-/Kalorien-Leiste im *Tagesplan* & ruhiger Demo-Start mit *Kompakt ↔ Alles zeigen*)
+- [ ] Weitere übergreifende Optimierungen nach Feedback (Übersicht, Tagesplan, Training, Ernährung & Motivation)
 - [x] Automatischer Wochenangebots-Abruf über KaufDA / Apify Free-Tier (`/api/supermarket-deals` Proxy + deploy-fertige Supabase Edge Function `fetch-supermarket-deals`)
 - [ ] Ausgebaute globale Sprachsteuerung für schnelle Eingaben in allen Bereichen
 - [ ] Forschungs-Ticket: Automatische Synchronisation von RENPHO Health via Android Health Connect prüfen

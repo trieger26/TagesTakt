@@ -2,7 +2,12 @@ import { Suspense, lazy, useState } from 'react';
 import { RotateCcw, Sparkles, UserPlus } from 'lucide-react';
 import { createDemoAppState, DEMO_USER_ID, type DemoAppState } from '../lib/demoData';
 import { getLocalDateKey } from '../lib/healthApi';
-import { normalizeFeatureSettings } from '../lib/featureSettings';
+import {
+  DEFAULT_FEATURE_SETTINGS,
+  FEATURE_PRESETS,
+  countActiveMainTabs,
+  normalizeFeatureSettings,
+} from '../lib/featureSettings';
 import { summarizeWorkoutSetDrafts } from '../lib/training';
 import type { ThemeMode } from '../hooks/useTheme';
 import type { HealthProfile } from '../types/health';
@@ -63,7 +68,36 @@ export function DemoAppShell({
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileEditStep, setProfileEditStep] = useState<ProfileWizardStep>(1);
 
-  const activeTheme: MotivationThemeId = state.profile.motivation_theme ?? 'dungeon_ai';
+  const activeTheme: MotivationThemeId = state.profile.motivation_theme ?? 'calm_science';
+  const currentFeatureSettings = normalizeFeatureSettings(state.profile.feature_settings);
+  const isFullDemoView = countActiveMainTabs(currentFeatureSettings) >= 5;
+
+  function applyDemoViewMode(mode: 'compact' | 'full') {
+    if (mode === 'full') {
+      setState((prev) => ({
+        ...prev,
+        profile: {
+          ...prev.profile,
+          feature_settings: { ...DEFAULT_FEATURE_SETTINGS },
+        },
+      }));
+      return;
+    }
+    const baseCompact =
+      FEATURE_PRESETS.find((p) => p.id === 'fitness_nutrition')?.settings ??
+      DEFAULT_FEATURE_SETTINGS;
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        feature_settings: {
+          ...baseCompact,
+          overview_renpho: false,
+          overview_coach: false,
+        },
+      },
+    }));
+  }
 
   function handleResetDemo() {
     setState(createDemoAppState());
@@ -104,16 +138,38 @@ export function DemoAppShell({
 
   return (
     <div>
-      {/* Kompakter Demo-Modus-Hinweis ganz oben */}
+      {/* Kompakter Demo-Modus-Hinweis ganz oben inkl. 1-Klick-Umschalter Kompakt / Alles */}
       <div className="border-b border-teal-200/80 bg-teal-50/95 px-4 py-2 text-xs text-teal-950 dark:border-teal-900/60 dark:bg-teal-950/70 dark:text-teal-100">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
             <span>
-              <strong>Demo-Modus</strong> – Alle Beispieldaten sind frei testbar (inkl.{' '}
-              <strong>Ansicht</strong>-Haken &amp; Live-Workout). Änderungen bleiben nur lokal im
-              Browser.
+              <strong>Demo-Modus</strong> (Beispieldaten lokal im Browser)
             </span>
+            <div className="inline-flex rounded-lg border border-teal-300/70 bg-white/85 p-0.5 text-[11px] font-semibold dark:border-teal-800 dark:bg-slate-900/75">
+              <button
+                type="button"
+                onClick={() => applyDemoViewMode('compact')}
+                className={`rounded-md px-2 py-0.5 transition ${
+                  !isFullDemoView
+                    ? 'bg-teal-600 text-white'
+                    : 'text-teal-900 hover:bg-teal-50 dark:text-teal-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                Kompakt
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDemoViewMode('full')}
+                className={`rounded-md px-2 py-0.5 transition ${
+                  isFullDemoView
+                    ? 'bg-teal-600 text-white'
+                    : 'text-teal-900 hover:bg-teal-50 dark:text-teal-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                Alles zeigen
+              </button>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -122,7 +178,7 @@ export function DemoAppShell({
               className="inline-flex items-center gap-1 rounded-lg border border-teal-300/80 bg-white/80 px-2.5 py-1 font-semibold text-teal-900 hover:bg-white dark:border-teal-800 dark:bg-slate-900/70 dark:text-teal-200"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Zurücksetzen</span>
+              <span className="hidden sm:inline">Zurücksetzen</span>
             </button>
             <button
               type="button"

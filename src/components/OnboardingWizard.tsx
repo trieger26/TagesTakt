@@ -74,7 +74,7 @@ export function OnboardingWizard({
   const [fatGPerKg, setFatGPerKg] = useState(existingProfile?.fat_g_per_kg ?? 0.85);
   const [personalWhy, setPersonalWhy] = useState(existingProfile?.personal_why ?? '');
   const [motivationTheme, setMotivationTheme] = useState<MotivationThemeId>(
-    existingProfile?.motivation_theme ?? 'dungeon_ai',
+    existingProfile?.motivation_theme ?? 'calm_science',
   );
   const [featureSettings, setFeatureSettings] = useState<FeatureVisibilitySettings>(() =>
     normalizeFeatureSettings(existingProfile?.feature_settings),

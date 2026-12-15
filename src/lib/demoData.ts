@@ -1,4 +1,4 @@
-import { DEFAULT_FEATURE_SETTINGS } from './featureSettings';
+import { DEFAULT_FEATURE_SETTINGS, FEATURE_PRESETS } from './featureSettings';
 import { buildStarterTrainingPlans } from './exerciseLibrary';
 import { buildStarterRecipes } from './foodTrends';
 import { getLocalDateKey } from './healthApi';
@@ -59,9 +59,13 @@ export function createDemoAppState(): DemoAppState {
   const todayKey = getLocalDateKey();
   const tomorrowKey = addDaysToDateKey(todayKey, 1);
 
+  const compactPreset =
+    FEATURE_PRESETS.find((p) => p.id === 'fitness_nutrition')?.settings ??
+    DEFAULT_FEATURE_SETTINGS;
+
   const profile: HealthProfile = {
     user_id: DEMO_USER_ID,
-    display_name: 'Alex (Demo)',
+    display_name: 'Alex',
     biological_sex: 'male',
     birth_date: '1993-05-14',
     height_cm: 180,
@@ -74,8 +78,12 @@ export function createDemoAppState(): DemoAppState {
     fat_g_per_kg: 0.85,
     personal_why:
       'Wieder leichter und fitter fühlen, ohne komplizierte Verbote – Schritt für Schritt in den Alltag integriert.',
-    motivation_theme: 'dungeon_ai',
-    feature_settings: { ...DEFAULT_FEATURE_SETTINGS },
+    motivation_theme: 'calm_science',
+    feature_settings: {
+      ...compactPreset,
+      overview_renpho: false,
+      overview_coach: false,
+    },
     onboarding_completed: true,
   };
 

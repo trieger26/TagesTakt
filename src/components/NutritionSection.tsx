@@ -780,21 +780,19 @@ export function NutritionSection({
           )}
         </nav>
 
+        {/* Kontextbezogene Primär-Aktion: immer nur das, was zum aktuellen Bereich passt */}
         <div className="flex flex-wrap gap-2">
-          {showEaten && (
+          {showEaten && subTab === 'eaten' && (
             <button
               type="button"
-              onClick={() => {
-                setSubTab('eaten');
-                setQuickFoodLogMode('photo');
-              }}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-300"
+              onClick={() => setQuickFoodLogMode('photo')}
+              className={`inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold shadow-xs transition ${themeCfg.primaryButtonBg}`}
             >
               <Camera className="h-4 w-4" />
               <span>Foto / Gegessen</span>
             </button>
           )}
-          {showCookbook && (
+          {showCookbook && subTab === 'cookbook' && (
             <>
               <button
                 type="button"
@@ -803,10 +801,11 @@ export function NutritionSection({
                   setStartRecipeWithVoice(true);
                   setShowRecipeEditor(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 dark:border-teal-900/60 dark:bg-teal-950/50 dark:text-teal-300"
+                className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                title="Rezept per Sprache einsprechen"
               >
-                <Mic className="h-4 w-4" />
-                <span>Rezept einsprechen</span>
+                <Mic className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                <span className="hidden sm:inline">Einsprechen</span>
               </button>
               <button
                 type="button"
@@ -815,14 +814,14 @@ export function NutritionSection({
                   setStartRecipeWithVoice(false);
                   setShowRecipeEditor(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300"
+                className={`inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold shadow-xs transition ${themeCfg.primaryButtonBg}`}
               >
                 <Plus className="h-4 w-4" />
                 <span>Neues Rezept</span>
               </button>
             </>
           )}
-          {showPlanner && (
+          {showPlanner && subTab === 'planner' && (
             <button
               type="button"
               onClick={() =>

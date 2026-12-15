@@ -136,6 +136,7 @@ export function ScheduleSection({
 
   const [showVoiceModal, setShowVoiceModal] = useState(openVoiceOnMount);
   const [showGoogleGuide, setShowGoogleGuide] = useState(false);
+  const [showGoogleControls, setShowGoogleControls] = useState(false);
 
   useEffect(() => {
     if (openVoiceOnMount) {
@@ -440,31 +441,21 @@ export function ScheduleSection({
           </button>
         </div>
 
-        {/* Google-Kalender Zwei-Wege-Sync Statusleiste */}
+        {/* Kompakter Google-Kalender-Status (standardmäßig einzeilig, aufklappbar) */}
         {showGoogleSync && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-slate-50/80 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-800/40">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2">
             {google.isConnected ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                 <CalendarCheck2 className="h-3.5 w-3.5" />
-                Google Hauptkalender (primary) verbunden
+                Google Kalender verbunden ({google.externalEvents.length})
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200/80 px-2.5 py-1 font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <CloudOff className="h-3.5 w-3.5" />
-                Google Kalender nicht verbunden
+                Google Kalender optional
               </span>
             )}
-
-            <span className="text-slate-500 dark:text-slate-400">
-              {google.isConnected
-                ? `${google.externalEvents.length} Google-Termine im Fenster geladen${
-                    unsyncedLocalCount > 0 ? ` · ${unsyncedLocalCount} offen zum Senden` : ''
-                  }`
-                : google.isConfigured
-                  ? 'Verbinde dein Google-Konto für Handy-Termine, Konflikt-Check & Farbsync.'
-                  : 'Lokal & Supabase aktiv – Google-Sync in 3 Minuten optional aktivierbar.'}
-            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -474,51 +465,59 @@ export function ScheduleSection({
                   type="button"
                   disabled={google.syncing}
                   onClick={() => void google.onSyncNow()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-60 dark:border-sky-900/60 dark:bg-slate-900 dark:text-sky-300"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-2.5 py-1 font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-60 dark:border-sky-900/60 dark:bg-slate-900 dark:text-sky-300"
                 >
                   {google.syncing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <RefreshCw className="h-3.5 w-3.5" />
                   )}
-                  <span>{unsyncedLocalCount > 0 ? `Syncen (${unsyncedLocalCount} senden)` : 'Synchronisieren'}</span>
+                  <span>{unsyncedLocalCount > 0 ? `Sync (${unsyncedLocalCount})` : 'Sync'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={google.onDisconnect}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
                   title="Google-Verbindung trennen"
                 >
                   <Unlink className="h-3.5 w-3.5" />
-                  <span>Trennen</span>
+                  <span className="hidden sm:inline">Trennen</span>
                 </button>
               </>
-            ) : (
+            ) : showGoogleControls ? (
               <>
                 {google.isConfigured && (
                   <button
                     type="button"
                     disabled={google.syncing}
                     onClick={() => void google.onConnect()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-1.5 font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1 font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
                   >
                     {google.syncing ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Calendar className="h-3.5 w-3.5" />
                     )}
-                    <span>Google Kalender verbinden</span>
+                    <span>Verbinden</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowGoogleGuide(true)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
-                  <span>{google.isConfigured ? 'Farb-Info' : 'Google Sync einrichten'}</span>
+                  <span>Anleitung</span>
                 </button>
               </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowGoogleControls(true)}
+                className="font-semibold text-sky-700 hover:underline dark:text-sky-400"
+              >
+                Google Sync einrichten
+              </button>
             )}
           </div>
         </div>
@@ -531,55 +530,34 @@ export function ScheduleSection({
         )}
       </section>
 
-      {/* Dynamisches Tages-Kalorienziel für den gewählten Tag */}
+      {/* Schlanke Tages-Kalorien- & Makro-Leiste (spart viel Platz gegenüber 2 großen Hero-Karten) */}
       {showSportCalories && (
-      <section className="grid gap-4 md:grid-cols-3">
-        <div
-          className={`rounded-3xl bg-gradient-to-br p-5 text-white shadow-xs md:col-span-2 ${themeCfg.heroCardGradient}`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`text-xs font-semibold uppercase tracking-wider ${themeCfg.heroSubtleText}`}>
-              Dynamisches Tages-Kalorienziel ({formatGermanDateShort(selectedDateKey)})
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+            <Flame className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            <span>
+              Tagesziel ({formatGermanDateShort(selectedDateKey)}):{' '}
+              <strong className="text-sm">{dynamicNutrition.dynamicTargetKcal} kcal</strong>
             </span>
-            {sportSummary.totalKcal > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold text-white">
-                <Dumbbell className="h-3.5 w-3.5" />+{sportSummary.totalKcal} kcal Sport-Bonus
-              </span>
-            )}
-          </div>
-
-          <div className="mt-2.5 flex flex-wrap items-baseline gap-3">
-            <p className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              {dynamicNutrition.dynamicTargetKcal}{' '}
-              <span className={`text-base font-medium ${themeCfg.heroSubtleText}`}>kcal</span>
-            </p>
-            <p className={`text-xs ${themeCfg.heroSubtleText}`}>
-              Ruhetag ({summary.restDayTargetKcal} kcal)
-              {sportSummary.totalKcal > 0
-                ? ` + Sport (${sportSummary.completedKcal} erledigt · ${sportSummary.plannedKcal} geplant)`
-                : ' · noch kein Sport an diesem Tag'}
-            </p>
-          </div>
+          </span>
+          {sportSummary.totalKcal > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+              <Dumbbell className="h-3 w-3" />+{sportSummary.totalKcal} Sport
+            </span>
+          )}
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Tages-Makros (dynamisch)
-          </p>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-teal-50/80 p-2.5 dark:bg-teal-950/35">
-              <p className="text-[11px] font-medium text-teal-700 dark:text-teal-300">Protein</p>
-              <p className="mt-0.5 text-base font-extrabold">{dynamicNutrition.macros.proteinGrams} g</p>
-            </div>
-            <div className="rounded-2xl bg-amber-50/80 p-2.5 dark:bg-amber-950/35">
-              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">Fett</p>
-              <p className="mt-0.5 text-base font-extrabold">{dynamicNutrition.macros.fatGrams} g</p>
-            </div>
-            <div className="rounded-2xl bg-sky-50/80 p-2.5 dark:bg-sky-950/35">
-              <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">Carbs</p>
-              <p className="mt-0.5 text-base font-extrabold">{dynamicNutrition.macros.carbsGrams} g</p>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <span className="rounded-lg bg-teal-50 px-2 py-1 text-teal-800 dark:bg-teal-950/40 dark:text-teal-300">
+            P {dynamicNutrition.macros.proteinGrams} g
+          </span>
+          <span className="rounded-lg bg-amber-50 px-2 py-1 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+            F {dynamicNutrition.macros.fatGrams} g
+          </span>
+          <span className="rounded-lg bg-sky-50 px-2 py-1 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+            KH {dynamicNutrition.macros.carbsGrams} g
+          </span>
         </div>
       </section>
       )}
