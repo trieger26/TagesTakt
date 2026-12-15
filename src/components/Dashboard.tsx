@@ -111,6 +111,7 @@ import type {
 } from '../types/training';
 import type { ThemeMode } from '../hooks/useTheme';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { useFontScale, type FontScaleMode } from '../hooks/useFontScale';
 import { RenphoMetricsGrid } from './RenphoMetricsGrid';
 import { CoachBanner } from './CoachBanner';
 import { DailyCheckinCard } from './DailyCheckinCard';
@@ -398,6 +399,7 @@ export function Dashboard({
   const [showInstallHint, setShowInstallHint] = useState(false);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const pwaInstall = usePwaInstall();
+  const { fontScale, setFontScale } = useFontScale();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toastAchievement, setToastAchievement] = useState<AchievementItem | null>(null);
 
@@ -901,6 +903,35 @@ export function Dashboard({
                         )}
                       </div>
                     )}
+                  </div>
+
+                  {/* Schriftgröße pro Gerät (für bessere Lesbarkeit am Smartphone) */}
+                  <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                    <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Schriftgröße (dieses Gerät)
+                    </p>
+                    <div className="grid grid-cols-3 gap-1 px-1.5">
+                      {(
+                        [
+                          { id: 'normal', label: 'Normal' },
+                          { id: 'large', label: 'Groß' },
+                          { id: 'xlarge', label: 'Sehr groß' },
+                        ] as Array<{ id: FontScaleMode; label: string }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setFontScale(opt.id)}
+                          className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-semibold transition ${
+                            fontScale === opt.id
+                              ? 'bg-teal-600 text-white shadow-2xs'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {featureSettings.motivation_themes && (

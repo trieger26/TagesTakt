@@ -15,6 +15,7 @@ import {
 import { isSupabaseGoogleProviderEnabled, supabase } from '../lib/supabase';
 import type { ThemeMode } from '../hooks/useTheme';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { useFontScale } from '../hooks/useFontScale';
 
 interface AuthScreenProps {
   theme: ThemeMode;
@@ -46,6 +47,7 @@ export function AuthScreen({ theme, onToggleTheme, onStartDemo }: AuthScreenProp
   const [showGoogleSetupHint, setShowGoogleSetupHint] = useState(false);
   const [showInstallHint, setShowInstallHint] = useState(false);
   const pwaInstall = usePwaInstall();
+  useFontScale();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 

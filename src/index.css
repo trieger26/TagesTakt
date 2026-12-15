@@ -27,10 +27,63 @@
       'Segoe UI',
       Roboto,
       sans-serif;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+}
+
+/* Auf Smartphones Standard-Schriftgrößen automatisch lesbarer machen (unlayered -> überschreibt Tailwind v4 theme sauber) */
+@media (max-width: 767px) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-sm: 0.96875rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.2rem;
+    --text-xl: 1.35rem;
+    --text-2xl: 1.6rem;
+  }
+
+  .text-\[10px\] {
+    font-size: 0.75rem !important;
+  }
+  .text-\[11px\] {
+    font-size: 0.8125rem !important;
+  }
+}
+
+/* Individuell wählbare Schriftgröße im Menü (gilt auf Handy & PC, überschreibt Mobile-Standard bei Bedarf weiter nach oben) */
+html[data-font-scale="large"] {
+  --text-xs: 0.95rem;
+  --text-sm: 1.05rem;
+  --text-base: 1.15rem;
+  --text-lg: 1.28rem;
+  --text-xl: 1.45rem;
+  --text-2xl: 1.72rem;
+}
+
+html[data-font-scale="xlarge"] {
+  --text-xs: 1.0625rem;
+  --text-sm: 1.15rem;
+  --text-base: 1.25rem;
+  --text-lg: 1.4rem;
+  --text-xl: 1.58rem;
+  --text-2xl: 1.88rem;
+}
+
+html[data-font-scale="large"] .text-\[10px\] {
+  font-size: 0.8125rem !important;
+}
+html[data-font-scale="large"] .text-\[11px\] {
+  font-size: 0.875rem !important;
+}
+html[data-font-scale="xlarge"] .text-\[10px\] {
+  font-size: 0.875rem !important;
+}
+html[data-font-scale="xlarge"] .text-\[11px\] {
+  font-size: 0.95rem !important;
 }
