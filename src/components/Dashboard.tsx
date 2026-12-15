@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Droplets,
   Dumbbell,
   FileSpreadsheet,
   Flag,
@@ -19,6 +20,7 @@ import {
   LogOut,
   Menu,
   Mic,
+  Minus,
   Moon,
   Plus,
   Scale,
@@ -283,6 +285,14 @@ const SOURCE_LABELS: Record<BodyMeasurement['source'], string> = {
   renpho_csv: 'RENPHO CSV',
   voice: 'Sprache',
   manual: 'Manuell',
+};
+
+const THEME_RING_STROKE: Record<MotivationThemeId, string> = {
+  calm_science: 'stroke-teal-600 dark:stroke-teal-400',
+  dungeon_ai: 'stroke-amber-600 dark:stroke-amber-400',
+  solo_leveling: 'stroke-indigo-600 dark:stroke-sky-400',
+  demon_slayer: 'stroke-emerald-600 dark:stroke-emerald-400',
+  the_division: 'stroke-orange-600 dark:stroke-orange-400',
 };
 
 type DashboardTab = 'overview' | 'schedule' | 'training' | 'nutrition' | 'motivation';
@@ -662,18 +672,6 @@ export function Dashboard({
     featureSettings.tab_nutrition ||
     featureSettings.tab_motivation;
 
-  const visibleMetricCardCount =
-    Number(featureSettings.overview_calories) +
-    Number(featureSettings.overview_macros) +
-    Number(featureSettings.overview_weight_progress);
-
-  const metricGridColsClass =
-    visibleMetricCardCount === 1
-      ? 'md:grid-cols-1'
-      : visibleMetricCardCount === 2
-        ? 'md:grid-cols-2'
-        : 'md:grid-cols-3';
-
   const totalToLose = profile.start_weight_kg - profile.target_weight_kg;
   const lostSoFar = profile.start_weight_kg - summary.currentWeightKg;
   const progressPct =
@@ -690,6 +688,65 @@ export function Dashboard({
   const proteinPct = Math.round((todayDynamicNutrition.macros.proteinKcal / totalMacroKcal) * 100);
   const fatPct = Math.round((todayDynamicNutrition.macros.fatKcal / totalMacroKcal) * 100);
   const carbsPct = Math.max(0, 100 - proteinPct - fatPct);
+
+  const hasTodayFoodLog =
+    featureSettings.tab_nutrition &&
+    featureSettings.nutrition_eaten &&
+    todayFoodLogSummary.entryCount > 0;
+  const calorieTargetKcal = Math.max(1, todayDynamicNutrition.dynamicTargetKcal);
+  const calorieUsedPct = hasTodayFoodLog
+    ? Math.round((todayFoodLogSummary.eatenCaloriesKcal / calorieTargetKcal) * 100)
+    : 0;
+  const calorieRingCircumference = 2 * Math.PI * 34;
+  const calorieRingOffset =
+    calorieRingCircumference * (1 - Math.min(100, Math.max(0, calorieUsedPct)) / 100);
+  const isOverCalorieTarget = hasTodayFoodLog && todayFoodLogSummary.remainingCaloriesKcal < 0;
+
+  const proteinBarPct = hasTodayFoodLog
+    ? Math.min(
+        100,
+        Math.round(
+          (todayFoodLogSummary.eatenProteinG /
+            Math.max(1, todayDynamicNutrition.macros.proteinGrams)) *
+            100,
+        ),
+      )
+    : proteinPct;
+  const fatBarPct = hasTodayFoodLog
+    ? Math.min(
+        100,
+        Math.round(
+          (todayFoodLogSummary.eatenFatG / Math.max(1, todayDynamicNutrition.macros.fatGrams)) *
+            100,
+        ),
+      )
+    : fatPct;
+  const carbsBarPct = hasTodayFoodLog
+    ? Math.min(
+        100,
+        Math.round(
+          (todayFoodLogSummary.eatenCarbsG /
+            Math.max(1, todayDynamicNutrition.macros.carbsGrams)) *
+            100,
+        ),
+      )
+    : carbsPct;
+
+  const waterPct = Math.min(
+    100,
+    Math.round((todayCheckin.water_ml / Math.max(1, waterTargetMl)) * 100),
+  );
+  const waterGoalReached = todayCheckin.water_ml >= waterTargetMl;
+  const todayDateLabel = new Date().toLocaleDateString('de-DE', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
+  function adjustWater(deltaMl: number) {
+    const next = Math.max(0, Math.min(15000, todayCheckin.water_ml + deltaMl));
+    onUpdateCheckin({ water_ml: next });
+  }
 
   async function handleDelete(id: string) {
     setDeletingId(id);
@@ -1131,95 +1188,64 @@ export function Dashboard({
           </Suspense>
         ) : (
           <>
-            {/* Kompakter Tages-Kopf mit Heute / Waage-&-Verlauf-Switch & max. 3 klaren Aktionen */}
-            <section className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                    Hallo {profile.display_name || 'du'}!
-                  </h2>
+            {/* Ruhige Kopfzeile ohne Extra-Kasten: Begrüßung links, Heute / Verlauf rechts */}
+            <section
+              className={`flex flex-wrap items-center justify-between gap-3 ${
+                overviewSubView === 'today' ? 'mx-auto max-w-3xl' : ''
+              }`}
+            >
+              <div className="min-w-0">
+                <h2 className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">
+                  Hallo {profile.display_name || 'du'}
+                </h2>
+                <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  <span>{todayDateLabel}</span>
                   {featureSettings.motivation_achievements && (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${themeCfg.streakBadgeClass}`}
-                    >
-                      <Flame className="h-3.5 w-3.5" />
-                      {activityStreak} {activityStreak === 1 ? 'Tag' : 'Tage'} {themeCfg.streakLabel}
-                    </span>
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                        <Flame className="h-3.5 w-3.5 text-amber-500" />
+                        {activityStreak} {activityStreak === 1 ? 'Tag' : 'Tage'}{' '}
+                        {themeCfg.streakLabel}
+                      </span>
+                    </>
                   )}
+                </p>
+              </div>
+
+              {hasBodyHistorySection && (
+                <div className="inline-flex shrink-0 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 text-xs font-semibold dark:border-slate-800 dark:bg-slate-800/80">
+                  <button
+                    type="button"
+                    onClick={() => setOverviewSubView('today')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                      overviewSubView === 'today'
+                        ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    <span>Heute</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOverviewSubView('body')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                      overviewSubView === 'body'
+                        ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    <span className="sm:hidden">Verlauf</span>
+                    <span className="hidden sm:inline">Waage &amp; Verlauf</span>
+                  </button>
                 </div>
-
-                {hasBodyHistorySection && (
-                  <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold dark:bg-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setOverviewSubView('today')}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                        overviewSubView === 'today'
-                          ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <LayoutDashboard className="h-3.5 w-3.5" />
-                      <span>Heute</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOverviewSubView('body')}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                        overviewSubView === 'body'
-                          ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <BarChart3 className="h-3.5 w-3.5" />
-                      <span>Waage &amp; Verlauf</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowQuickWeight(true)}
-                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-semibold shadow-xs transition sm:flex-none sm:text-sm ${themeCfg.primaryButtonBg}`}
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Gewicht</span>
-                  <Mic className="h-3.5 w-3.5 opacity-80" />
-                </button>
-
-                {featureSettings.tab_nutrition && featureSettings.nutrition_eaten && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectDateKey(todayDateKey);
-                      setNutritionInitialSubTab('eaten');
-                      setNutritionInitialQuickLog('photo');
-                      setActiveTab('nutrition');
-                    }}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 sm:flex-none sm:text-sm dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950"
-                  >
-                    <Camera className="h-4 w-4" />
-                    <span>Essen / Foto</span>
-                  </button>
-                )}
-
-                {featureSettings.tab_training && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('training')}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 sm:flex-none sm:text-sm dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
-                  >
-                    <Dumbbell className="h-4 w-4" />
-                    <span>{activeWorkoutDraft ? 'Live-Workout' : 'Workout'}</span>
-                  </button>
-                )}
-              </div>
+              )}
             </section>
 
             {overviewSubView === 'today' ? (
-              <>
+              <div className="mx-auto max-w-3xl space-y-4 sm:space-y-5">
                 {/* Warnungen (Sicherheitsuntergrenze / Katch-McArdle-Fallback) */}
                 {(summary.safetyFloorApplied || summary.formulaFallbackToMifflin) && (
                   <div className="space-y-2">
@@ -1246,419 +1272,591 @@ export function Dashboard({
                   </div>
                 )}
 
-                {/* Kennzahlen-Karten: Heute auf einen Blick */}
-                {visibleMetricCardCount > 0 && (
-                <section className={`grid gap-4 ${metricGridColsClass}`}>
-                  {/* Karte 1: Dynamisches Tages-Kalorienziel (+ Live-Restbudget wenn gegessen geloggt) */}
-                  {featureSettings.overview_calories && (
-                  <div
-                    className={`rounded-3xl bg-gradient-to-br p-5 text-white shadow-sm sm:p-6 ${themeCfg.heroCardGradient}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-xs font-semibold uppercase tracking-wider ${themeCfg.heroSubtleText}`}
+                {/* Tages-Cockpit: EIN gemeinsamer, ruhiger Energie- & Makro-Block */}
+                {(featureSettings.overview_calories || featureSettings.overview_macros) && (
+                  <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+                    {featureSettings.overview_calories && (
+                      <div className="flex items-center gap-4 sm:gap-6">
+                        {/* Fortschritts-Ring */}
+                        <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
+                          <svg
+                            viewBox="0 0 84 84"
+                            className="h-full w-full -rotate-90"
+                            aria-hidden="true"
+                          >
+                            <circle
+                              cx="42"
+                              cy="42"
+                              r="34"
+                              fill="none"
+                              strokeWidth="7"
+                              className="stroke-slate-100 dark:stroke-slate-800"
+                            />
+                            <circle
+                              cx="42"
+                              cy="42"
+                              r="34"
+                              fill="none"
+                              strokeWidth="7"
+                              strokeLinecap="round"
+                              strokeDasharray={calorieRingCircumference}
+                              strokeDashoffset={calorieRingOffset}
+                              className={`transition-all duration-500 ${
+                                isOverCalorieTarget
+                                  ? 'stroke-rose-500 dark:stroke-rose-400'
+                                  : THEME_RING_STROKE[effectiveMotivationTheme]
+                              }`}
+                            />
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span className="text-base font-extrabold tabular-nums leading-none sm:text-lg">
+                              {hasTodayFoodLog ? `${calorieUsedPct}%` : '0%'}
+                            </span>
+                            <span className="mt-0.5 text-[10px] font-medium text-slate-400">
+                              {hasTodayFoodLog ? 'genutzt' : 'offen'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Kalorien-Hauptwert & Kontext */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              {hasTodayFoodLog
+                                ? isOverCalorieTarget
+                                  ? 'Über Tagesziel'
+                                  : 'Noch offen heute'
+                                : todaySportSummary.totalKcal > 0
+                                  ? 'Tagesziel (inkl. Sport)'
+                                  : 'Kalorienziel heute'}
+                            </span>
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                              BMR {summary.bmrKcal} kcal
+                            </span>
+                          </div>
+
+                          <p
+                            className={`mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl ${
+                              isOverCalorieTarget ? 'text-rose-600 dark:text-rose-400' : ''
+                            }`}
+                          >
+                            {hasTodayFoodLog
+                              ? Math.abs(todayFoodLogSummary.remainingCaloriesKcal)
+                              : todayDynamicNutrition.dynamicTargetKcal}{' '}
+                            <span className="text-base font-semibold text-slate-400">kcal</span>
+                          </p>
+
+                          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                            {hasTodayFoodLog ? (
+                              <>
+                                <strong className="text-slate-700 dark:text-slate-200">
+                                  {todayFoodLogSummary.eatenCaloriesKcal}
+                                </strong>{' '}
+                                / {todayDynamicNutrition.dynamicTargetKcal} kcal gegessen
+                                {todaySportSummary.totalKcal > 0 && (
+                                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                    {' '}
+                                    · +{todaySportSummary.totalKcal} Sport
+                                  </span>
+                                )}
+                              </>
+                            ) : todaySportSummary.totalKcal > 0 ? (
+                              <>
+                                Ruhetag {summary.restDayTargetKcal} +{' '}
+                                <strong className="text-emerald-600 dark:text-emerald-400">
+                                  {todaySportSummary.totalKcal} kcal Sport
+                                </strong>
+                              </>
+                            ) : (
+                              <>
+                                Ruhetag {summary.restDayTdeeKcal} − {summary.effectiveDeficitKcal}{' '}
+                                kcal Defizit
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Integrierte 3-Spalten-Makros */}
+                    {featureSettings.overview_macros && (
+                      <div
+                        className={
+                          featureSettings.overview_calories
+                            ? 'mt-5 border-t border-slate-100 pt-4 dark:border-slate-800'
+                            : ''
+                        }
                       >
-                        {featureSettings.tab_nutrition &&
-                        featureSettings.nutrition_eaten &&
-                        todayFoodLogSummary.entryCount > 0
-                          ? todayFoodLogSummary.remainingCaloriesKcal >= 0
-                            ? 'Noch offen heute'
-                            : 'Über Tagesziel'
-                          : todaySportSummary.totalKcal > 0
-                            ? 'Tagesziel (inkl. Sport)'
-                            : 'Kalorienziel heute'}
-                      </span>
-                      <Flame className={`h-5 w-5 ${themeCfg.heroSubtleText}`} />
-                    </div>
-                    <p className="mt-2.5 text-4xl font-extrabold tracking-tight">
-                      {featureSettings.tab_nutrition &&
-                      featureSettings.nutrition_eaten &&
-                      todayFoodLogSummary.entryCount > 0
-                        ? Math.abs(todayFoodLogSummary.remainingCaloriesKcal)
-                        : todayDynamicNutrition.dynamicTargetKcal}{' '}
-                      <span className={`text-lg font-medium ${themeCfg.heroSubtleText}`}>kcal</span>
-                    </p>
-                    <p className={`mt-2 text-xs opacity-95 ${themeCfg.heroSubtleText}`}>
-                      {featureSettings.tab_nutrition &&
-                      featureSettings.nutrition_eaten &&
-                      todayFoodLogSummary.entryCount > 0 ? (
-                        <>
-                          <strong>{todayFoodLogSummary.eatenCaloriesKcal}</strong> /{' '}
-                          {todayDynamicNutrition.dynamicTargetKcal} kcal gegessen
-                          {todaySportSummary.totalKcal > 0
-                            ? ` (inkl. +${todaySportSummary.totalKcal} Sport)`
-                            : ''}
-                        </>
-                      ) : todaySportSummary.totalKcal > 0 ? (
-                        <>
-                          Ruhetag ({summary.restDayTargetKcal}) +{' '}
-                          <strong>{todaySportSummary.totalKcal} kcal Sport</strong>
-                        </>
-                      ) : (
-                        <>
-                          Ruhetag-Bedarf {summary.restDayTdeeKcal} − {summary.effectiveDeficitKcal} kcal
-                          Defizit
-                        </>
-                      )}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between rounded-2xl bg-white/15 px-3.5 py-2 text-xs">
-                      <span>Grundumsatz (BMR)</span>
-                      <span className="font-bold">{summary.bmrKcal} kcal</span>
-                    </div>
-                  </div>
-                  )}
+                        <div className="mb-2.5 flex items-center justify-between text-[11px] text-slate-400">
+                          <span className="font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            {hasTodayFoodLog ? 'Makros heute (gegessen / Ziel)' : 'Tages-Makros'}
+                          </span>
+                          <span>Basis {todayDynamicNutrition.macros.referenceWeightKg} kg</span>
+                        </div>
 
-              {/* Karte 2: Makronährstoffe (dynamisch angepasst) */}
-              {featureSettings.overview_macros && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Tages-Makros (Muskelerhalt)
-                  </span>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    Basis: {todayDynamicNutrition.macros.referenceWeightKg} kg
-                  </span>
-                </div>
+                        <div className="grid grid-cols-3 gap-3 sm:gap-5">
+                          <div>
+                            <div className="flex items-baseline justify-between gap-1">
+                              <span className="text-xs font-semibold text-teal-700 dark:text-teal-400">
+                                Protein
+                              </span>
+                              {!hasTodayFoodLog && (
+                                <span className="text-[11px] text-slate-400">{proteinPct}%</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-sm font-extrabold tabular-nums sm:text-base">
+                              {hasTodayFoodLog ? (
+                                <>
+                                  {Math.round(todayFoodLogSummary.eatenProteinG)}
+                                  <span className="text-xs font-normal text-slate-400">
+                                    /{todayDynamicNutrition.macros.proteinGrams}g
+                                  </span>
+                                </>
+                              ) : (
+                                `${todayDynamicNutrition.macros.proteinGrams} g`
+                              )}
+                            </p>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                              <div
+                                className="h-full rounded-full bg-teal-500 transition-all"
+                                style={{ width: `${proteinBarPct}%` }}
+                              />
+                            </div>
+                          </div>
 
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium text-teal-700 dark:text-teal-400">Protein</span>
-                      <span className="font-bold">
-                        {todayDynamicNutrition.macros.proteinGrams} g{' '}
-                        <span className="text-xs font-normal text-slate-400">({proteinPct}%)</span>
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-teal-500"
-                        style={{ width: `${proteinPct}%` }}
-                      />
-                    </div>
-                  </div>
+                          <div>
+                            <div className="flex items-baseline justify-between gap-1">
+                              <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                                Fette
+                              </span>
+                              {!hasTodayFoodLog && (
+                                <span className="text-[11px] text-slate-400">{fatPct}%</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-sm font-extrabold tabular-nums sm:text-base">
+                              {hasTodayFoodLog ? (
+                                <>
+                                  {Math.round(todayFoodLogSummary.eatenFatG)}
+                                  <span className="text-xs font-normal text-slate-400">
+                                    /{todayDynamicNutrition.macros.fatGrams}g
+                                  </span>
+                                </>
+                              ) : (
+                                `${todayDynamicNutrition.macros.fatGrams} g`
+                              )}
+                            </p>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                              <div
+                                className="h-full rounded-full bg-amber-500 transition-all"
+                                style={{ width: `${fatBarPct}%` }}
+                              />
+                            </div>
+                          </div>
 
-                  <div>
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium text-amber-600 dark:text-amber-400">
-                        Gesunde Fette
-                      </span>
-                      <span className="font-bold">
-                        {todayDynamicNutrition.macros.fatGrams} g{' '}
-                        <span className="text-xs font-normal text-slate-400">({fatPct}%)</span>
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-amber-500"
-                        style={{ width: `${fatPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium text-sky-600 dark:text-sky-400">
-                        Kohlenhydrate
-                      </span>
-                      <span className="font-bold">
-                        {todayDynamicNutrition.macros.carbsGrams} g{' '}
-                        <span className="text-xs font-normal text-slate-400">({carbsPct}%)</span>
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-sky-500"
-                        style={{ width: `${carbsPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              )}
-
-              {/* Karte 3: Zielgewicht & Prognose */}
-              {featureSettings.overview_weight_progress && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Fortschritt zum Ziel
-                  </span>
-                  <Scale className="h-4 w-4 text-slate-400" />
-                </div>
-
-                <div className="mt-3 flex items-baseline justify-between">
-                  <div>
-                    <p className="text-3xl font-extrabold">{summary.currentWeightKg} kg</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      BMI {summary.bmi} · {summary.bmiCategory}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                      Ziel {profile.target_weight_kg} kg
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {summary.remainingKgToTarget > 0
-                        ? `noch ${summary.remainingKgToTarget} kg`
-                        : 'Ziel erreicht!'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <div className="mb-1 flex justify-between text-xs text-slate-500 dark:text-slate-400">
-                    <span>Start: {profile.start_weight_kg} kg</span>
-                    <span>{progressPct} %</span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-emerald-500 transition-all"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                {nextMilestone && (
-                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-                    <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <Flag className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      Etappe {nextMilestone.etappeIndex}: {nextMilestone.nextWeightKg.toFixed(1)} kg
-                    </span>
-                    <span className="font-bold">noch {nextMilestone.remainingKg.toFixed(1)} kg</span>
-                  </div>
+                          <div>
+                            <div className="flex items-baseline justify-between gap-1">
+                              <span className="truncate text-xs font-semibold text-sky-600 dark:text-sky-400">
+                                Kohlenh.
+                              </span>
+                              {!hasTodayFoodLog && (
+                                <span className="text-[11px] text-slate-400">{carbsPct}%</span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-sm font-extrabold tabular-nums sm:text-base">
+                              {hasTodayFoodLog ? (
+                                <>
+                                  {Math.round(todayFoodLogSummary.eatenCarbsG)}
+                                  <span className="text-xs font-normal text-slate-400">
+                                    /{todayDynamicNutrition.macros.carbsGrams}g
+                                  </span>
+                                </>
+                              ) : (
+                                `${todayDynamicNutrition.macros.carbsGrams} g`
+                              )}
+                            </p>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                              <div
+                                className="h-full rounded-full bg-sky-500 transition-all"
+                                style={{ width: `${carbsBarPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </section>
                 )}
 
-                <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-                  {weeklyCheck.status !== 'need_more_data' ? (
-                    <span
-                      className={
-                        weeklyCheck.status === 'on_track'
-                          ? 'font-medium text-emerald-700 dark:text-emerald-400'
-                          : weeklyCheck.status === 'plateau'
-                            ? 'font-medium text-amber-700 dark:text-amber-300'
-                            : 'font-medium text-sky-700 dark:text-sky-300'
-                      }
+                {/* Ruhige Schnell-Aktionen direkt unter dem Energie-Block */}
+                <section className="flex flex-wrap gap-2">
+                  {featureSettings.tab_nutrition && featureSettings.nutrition_eaten && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectDateKey(todayDateKey);
+                        setNutritionInitialSubTab('eaten');
+                        setNutritionInitialQuickLog('photo');
+                        setActiveTab('nutrition');
+                      }}
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-xs transition sm:text-sm ${themeCfg.primaryButtonBg}`}
                     >
-                      {weeklyCheck.summaryText}
-                    </span>
-                  ) : summary.estimatedWeeksToTarget != null && summary.estimatedTargetDate ? (
-                    <>
-                      Prognose bei konstantem Defizit: ca.{' '}
-                      <strong>{Math.abs(summary.expectedWeeklyChangeKg).toFixed(2)} kg/Woche</strong>{' '}
-                      → ca. <strong>{summary.estimatedWeeksToTarget} Wochen</strong> (
-                      {new Date(summary.estimatedTargetDate).toLocaleDateString('de-DE')}).
-                    </>
-                  ) : (
-                    'Halte dein Gewicht stabil oder passe dein Defizit im Profil an.'
+                      <Camera className="h-4 w-4" />
+                      <span>+ Essen / Foto</span>
+                    </button>
                   )}
-                </p>
-              </div>
-              )}
-            </section>
-            )}
 
-            {/* Phase 2: Kompaktes "Heute im Takt"-Widget (Termine, Sport & Routinen direkt abhakbar) */}
-            {featureSettings.tab_schedule && (
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="flex items-center gap-2 text-sm font-bold sm:text-base">
-                    <CalendarClock className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-                    <span>
-                      {featureSettings.schedule_routines
-                        ? `Heute im Takt: Termine, Sport & ${themeCfg.routinesTitle}`
-                        : 'Heute im Takt: Termine & Sport'}
-                    </span>
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {todaySportSummary.totalKcal > 0
-                      ? `Heute +${todaySportSummary.totalKcal} kcal Sport-Bonus (${todaySportSummary.completedSessions}/${todaySportSummary.totalSessions} erledigt)`
-                      : featureSettings.schedule_routines
-                        ? 'Plane Sport, Termine oder hake deine täglichen Routinen direkt hier ab.'
-                        : 'Plane Sport und Termine für deinen Tag.'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setOpenVoiceInSchedule(true);
-                      setActiveTab('schedule');
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-900/60 dark:bg-teal-950/50 dark:text-teal-300"
+                    onClick={() => setShowQuickWeight(true)}
+                    className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
+                      featureSettings.tab_nutrition && featureSettings.nutrition_eaten
+                        ? 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800'
+                        : `shadow-xs ${themeCfg.primaryButtonBg}`
+                    }`}
                   >
-                    <Mic className="h-3.5 w-3.5" />
-                    <span>Termin / Routine einsprechen</span>
+                    <Plus className="h-4 w-4" />
+                    <span>Gewicht</span>
+                    <Mic className="h-3.5 w-3.5 opacity-60" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('schedule')}
-                    className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
-                  >
-                    <span>Zum {themeCfg.scheduleTabLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
 
-              {todayConflictPairs.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/45 dark:text-amber-100">
-                  <span className="font-semibold">
-                    Achtung Termin-Kollision heute:{' '}
-                    <strong>{todayConflictPairs[0].first.title}</strong> (
-                    {todayConflictPairs[0].first.startTime}) überschneidet sich mit{' '}
-                    <strong>{todayConflictPairs[0].second.title}</strong> (
-                    {todayConflictPairs[0].second.startTime}).
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('schedule')}
-                    className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
-                  >
-                    Im Tagesplan lösen
-                  </button>
-                </div>
-              )}
+                  {featureSettings.tab_training && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('training')}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                    >
+                      {activeWorkoutDraft ? (
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      ) : (
+                        <Dumbbell className="h-4 w-4 text-slate-400" />
+                      )}
+                      <span>{activeWorkoutDraft ? 'Live-Workout' : 'Workout'}</span>
+                    </button>
+                  )}
+                </section>
 
-              <div className={`mt-4 grid gap-4 ${featureSettings.schedule_routines ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
-                {/* Heutige Termine */}
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                  <p className="mb-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Heutige Termine ({todayOccurrences.length})
-                  </p>
-                  {todayOccurrences.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Noch keine Termine für heute eingetragen.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {todayOccurrences.slice(0, 4).map((occ) => {
-                        const meta = EVENT_CATEGORY_META[occ.category];
-                        return (
-                          <li
-                            key={occ.occurrenceKey}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs shadow-2xs dark:bg-slate-900"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dotClass}`} />
-                              <span className="shrink-0 font-semibold text-slate-500 dark:text-slate-400">
-                                {occ.startTime ?? 'Tag'}
+                {/* Kompakte 2-Spalten-Kacheln: Gewicht & Wasser nebeneinander */}
+                {(featureSettings.overview_weight_progress || featureSettings.overview_checkin) && (
+                  <section
+                    className={`grid gap-3 sm:gap-4 ${
+                      featureSettings.overview_weight_progress && featureSettings.overview_checkin
+                        ? 'grid-cols-2'
+                        : 'grid-cols-1'
+                    }`}
+                  >
+                    {/* Kachel 1: Gewicht & Etappe */}
+                    {featureSettings.overview_weight_progress && (
+                      <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              <Scale className="h-3.5 w-3.5 text-emerald-500" />
+                              Gewicht
+                            </span>
+                            <span className="text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                              {progressPct}%
+                            </span>
+                          </div>
+
+                          <div className="mt-1.5 flex items-baseline gap-1.5">
+                            <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                              {summary.currentWeightKg}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-400">kg</span>
+                          </div>
+
+                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            Ziel {profile.target_weight_kg} kg · BMI {summary.bmi}
+                          </p>
+                        </div>
+
+                        <div className="mt-3">
+                          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-emerald-500 transition-all"
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+
+                          <div className="mt-2 flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            {nextMilestone ? (
+                              <span className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-emerald-700 dark:text-emerald-400">
+                                <Flag className="h-3 w-3 shrink-0" />
+                                <span className="truncate">
+                                  Etappe {nextMilestone.nextWeightKg.toFixed(1)} kg
+                                </span>
                               </span>
-                              <span
-                                className={`truncate font-semibold ${
-                                  occ.isCompleted ? 'line-through opacity-60' : ''
-                                }`}
-                              >
-                                {occ.title}
-                              </span>
-                            </div>
-                            {occ.sportCaloriesKcal > 0 && (
-                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
-                                <Dumbbell className="h-3 w-3" />+{occ.sportCaloriesKcal}
+                            ) : (
+                              <span className="truncate">
+                                {weeklyCheck.status !== 'need_more_data'
+                                  ? weeklyCheck.summaryText
+                                  : summary.remainingKgToTarget > 0
+                                    ? `noch ${summary.remainingKgToTarget} kg`
+                                    : 'Ziel erreicht!'}
                               </span>
                             )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
+                            {hasBodyHistorySection && (
+                              <button
+                                type="button"
+                                onClick={() => setOverviewSubView('body')}
+                                className="shrink-0 font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                              >
+                                Kurve →
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-                {/* Heutige Routinen zum 1-Klick-Abhaken */}
-                {featureSettings.schedule_routines && (
-                <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <p className="font-bold text-slate-600 dark:text-slate-300">
-                      Heutige Routinen ({todayRoutinesDoneCount}/{todayDueRoutines.length})
-                    </p>
-                    <span className="text-[11px] text-slate-400">nur in TagesTakt</span>
-                  </div>
-                  {todayDueRoutines.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Lege im {themeCfg.scheduleTabLabel} z. B. Dehnen oder Liegestütze an.
-                    </p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {todayDueRoutines.slice(0, 4).map((routine) => {
-                        const isDone = todayDoneRoutineIds.has(routine.id);
-                        const streak = calculateRoutineStreak(
-                          routine,
-                          routineCompletions,
-                          todayDateKey,
-                        );
-                        return (
-                          <li key={routine.id}>
+                    {/* Kachel 2: Wasser mit 1-Tap +250 ml */}
+                    {featureSettings.overview_checkin && (
+                      <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+                        <div>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              <Droplets className="h-3.5 w-3.5 text-sky-500" />
+                              Wasser
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {todayCheckin.water_ml > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => adjustWater(-250)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                                  title="250 ml abziehen"
+                                  aria-label="250 ml abziehen"
+                                >
+                                  <Minus className="h-3 w-3" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => adjustWater(250)}
+                                className="inline-flex items-center gap-0.5 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60"
+                              >
+                                <Plus className="h-3 w-3" />
+                                <span>250</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="mt-1.5 flex items-baseline gap-1">
+                            <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                              {(todayCheckin.water_ml / 1000).toFixed(2).replace('.', ',')}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-400">
+                              / {(waterTargetMl / 1000).toFixed(1).replace('.', ',')} L
+                            </span>
+                          </div>
+
+                          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {waterGoalReached ? 'Wasserziel erreicht!' : `${waterPct}% vom Tagesziel`}
+                          </p>
+                        </div>
+
+                        <div className="mt-3">
+                          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-sky-500 transition-all"
+                              style={{ width: `${waterPct}%` }}
+                            />
+                          </div>
+
+                          <div className="mt-2 flex items-center justify-between text-[11px]">
+                            <span className="text-slate-400">Schnell-Trinklog</span>
                             <button
                               type="button"
-                              onClick={() =>
-                                void onToggleRoutineComplete(routine.id, todayDateKey, !isDone)
-                              }
-                              className="flex w-full items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-xs transition hover:bg-slate-100/70 dark:bg-slate-900 dark:hover:bg-slate-800"
+                              onClick={() => adjustWater(500)}
+                              className="font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400"
                             >
-                              <span className="flex min-w-0 items-center gap-2">
+                              +500 ml
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* EINE ruhige Tagesliste „Heute dran“ ohne Box-in-Box */}
+                {featureSettings.tab_schedule && (
+                  <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="flex items-center gap-2 text-sm font-bold sm:text-base">
+                          <CalendarClock className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                          <span>Heute dran</span>
+                        </h3>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {todaySportSummary.totalKcal > 0
+                            ? `+${todaySportSummary.totalKcal} kcal Sport eingeplant · ${todayRoutinesDoneCount}/${todayDueRoutines.length} Routinen erledigt`
+                            : featureSettings.schedule_routines && todayDueRoutines.length > 0
+                              ? `${todayRoutinesDoneCount} von ${todayDueRoutines.length} Routinen erledigt`
+                              : 'Termine, Sport und tägliche Routinen im Blick'}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenVoiceInSchedule(true);
+                            setActiveTab('schedule');
+                          }}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                          title="Termin oder Routine einsprechen"
+                          aria-label="Termin oder Routine einsprechen"
+                        >
+                          <Mic className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('schedule')}
+                          className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-950/40"
+                        >
+                          <span>{themeCfg.scheduleTabLabel}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {todayConflictPairs.length > 0 && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/45 dark:text-amber-100">
+                        <span className="font-semibold">
+                          Überschneidung:{' '}
+                          <strong>{todayConflictPairs[0].first.title}</strong> (
+                          {todayConflictPairs[0].first.startTime}) &amp;{' '}
+                          <strong>{todayConflictPairs[0].second.title}</strong> (
+                          {todayConflictPairs[0].second.startTime})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('schedule')}
+                          className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
+                        >
+                          Lösen
+                        </button>
+                      </div>
+                    )}
+
+                    {todayOccurrences.length === 0 &&
+                    (!featureSettings.schedule_routines || todayDueRoutines.length === 0) ? (
+                      <p className="mt-4 border-t border-slate-100 pt-3.5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                        Für heute sind noch keine Termine oder Routinen eingetragen.
+                      </p>
+                    ) : (
+                      <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+                        {todayOccurrences.slice(0, 4).map((occ) => {
+                          const meta = EVENT_CATEGORY_META[occ.category];
+                          return (
+                            <li
+                              key={occ.occurrenceKey}
+                              className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-sm"
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
                                 <span
-                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                                    isDone
-                                      ? 'border-emerald-500 bg-emerald-500 text-white'
-                                      : 'border-slate-300 dark:border-slate-600'
-                                  }`}
-                                >
-                                  {isDone && <Check className="h-3 w-3 stroke-[3]" />}
+                                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dotClass}`}
+                                />
+                                <span className="shrink-0 font-semibold tabular-nums text-slate-400">
+                                  {occ.startTime ?? 'Tag'}
                                 </span>
                                 <span
                                   className={`truncate font-semibold ${
-                                    isDone ? 'text-slate-400 line-through' : ''
+                                    occ.isCompleted ? 'line-through opacity-55' : ''
                                   }`}
                                 >
-                                  {routine.title}
+                                  {occ.title}
                                 </span>
-                              </span>
-                              <span
-                                className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${themeCfg.streakBadgeClass}`}
-                              >
-                                <Flame className="h-2.5 w-2.5" />
-                                {streak.currentStreak}×
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
+                              </div>
+                              {occ.sportCaloriesKcal > 0 && (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                                  +{occ.sportCaloriesKcal} kcal
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
+
+                        {featureSettings.schedule_routines &&
+                          todayDueRoutines.slice(0, 4).map((routine) => {
+                            const isDone = todayDoneRoutineIds.has(routine.id);
+                            const streak = calculateRoutineStreak(
+                              routine,
+                              routineCompletions,
+                              todayDateKey,
+                            );
+                            return (
+                              <li key={routine.id}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void onToggleRoutineComplete(
+                                      routine.id,
+                                      todayDateKey,
+                                      !isDone,
+                                    )
+                                  }
+                                  className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-xs transition hover:opacity-90 sm:text-sm"
+                                >
+                                  <span className="flex min-w-0 items-center gap-2.5">
+                                    <span
+                                      className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border transition ${
+                                        isDone
+                                          ? 'border-emerald-500 bg-emerald-500 text-white'
+                                          : 'border-slate-300 dark:border-slate-600'
+                                      }`}
+                                    >
+                                      {isDone && <Check className="h-3 w-3 stroke-[3]" />}
+                                    </span>
+                                    <span
+                                      className={`truncate font-semibold ${
+                                        isDone ? 'text-slate-400 line-through' : ''
+                                      }`}
+                                    >
+                                      {routine.title}
+                                    </span>
+                                  </span>
+                                  <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-400">
+                                    {streak.currentStreak}×
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                      </ul>
+                    )}
+                  </section>
+                )}
+
+                {/* Kompakte Schlaf- & Energie-Zeile (Wasser liegt bereits oben neben Gewicht) */}
+                {featureSettings.overview_checkin && (
+                  <DailyCheckinCard
+                    themeId={effectiveMotivationTheme}
+                    checkin={todayCheckin}
+                    waterTargetMl={waterTargetMl}
+                    variant="compact-row"
+                    onUpdate={onUpdateCheckin}
+                  />
+                )}
+
+                {/* Kompakter Tages-Impuls (großes Artwork & Vorbild bleiben im Motivations-Tab) */}
+                {featureSettings.overview_coach && (
+                  <CoachBanner
+                    themeId={effectiveMotivationTheme}
+                    messages={coachMessages}
+                    unlockedCount={unlockedCount}
+                    totalAchievements={achievements.length}
+                    spotlightLinks={featureSettings.motivation_links ? spotlightLinks : []}
+                    showAchievements={featureSettings.motivation_achievements}
+                    compact
+                    onShuffleIdolImage={onShuffleLinkImage}
+                    onOpenMotivationTab={
+                      featureSettings.tab_motivation ? () => setActiveTab('motivation') : undefined
+                    }
+                  />
                 )}
               </div>
-            </section>
-            )}
-
-            {/* Ultraleichtes freiwilliges Check-in */}
-            {featureSettings.overview_checkin && (
-              <DailyCheckinCard
-                themeId={effectiveMotivationTheme}
-                checkin={todayCheckin}
-                waterTargetMl={waterTargetMl}
-                onUpdate={onUpdateCheckin}
-              />
-            )}
-
-            {/* Kompakter Tages-Impuls (großes Artwork & Vorbild bleiben im Motivations-Tab) */}
-            {featureSettings.overview_coach && (
-              <CoachBanner
-                themeId={effectiveMotivationTheme}
-                messages={coachMessages}
-                unlockedCount={unlockedCount}
-                totalAchievements={achievements.length}
-                spotlightLinks={featureSettings.motivation_links ? spotlightLinks : []}
-                showAchievements={featureSettings.motivation_achievements}
-                compact
-                onShuffleIdolImage={onShuffleLinkImage}
-                onOpenMotivationTab={
-                  featureSettings.tab_motivation ? () => setActiveTab('motivation') : undefined
-                }
-              />
-            )}
-              </>
             ) : (
               <>
                 {/* Aktions-Leiste für Waage & Verlauf */}

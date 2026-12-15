@@ -7,6 +7,7 @@ interface DailyCheckinCardProps {
   themeId: MotivationThemeId;
   checkin: DailyCheckin;
   waterTargetMl: number;
+  variant?: 'default' | 'compact-row';
   onUpdate: (patch: Partial<Pick<DailyCheckin, 'water_ml' | 'sleep_quality' | 'mood_level'>>) => void;
 }
 
@@ -26,6 +27,7 @@ export function DailyCheckinCard({
   themeId,
   checkin,
   waterTargetMl,
+  variant = 'default',
   onUpdate,
 }: DailyCheckinCardProps) {
   const cfg = getThemeConfig(themeId);
@@ -35,6 +37,70 @@ export function DailyCheckinCard({
   function adjustWater(deltaMl: number) {
     const next = Math.max(0, Math.min(15000, checkin.water_ml + deltaMl));
     onUpdate({ water_ml: next });
+  }
+
+  if (variant === 'compact-row') {
+    return (
+      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          {/* Schlaf */}
+          <div className="flex flex-1 items-center justify-between gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <MoonStar className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+              Schlaf
+            </span>
+            <div className="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+              {SLEEP_OPTIONS.map((opt) => {
+                const active = checkin.sleep_quality === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onUpdate({ sleep_quality: active ? null : opt.value })}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hidden h-5 w-px bg-slate-200 sm:block dark:bg-slate-800" />
+
+          {/* Energie / Stimmung */}
+          <div className="flex flex-1 items-center justify-between gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <Smile className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
+              Energie
+            </span>
+            <div className="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+              {MOOD_OPTIONS.map((opt) => {
+                const active = checkin.mood_level === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onUpdate({ mood_level: active ? null : opt.value })}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
