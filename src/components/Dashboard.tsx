@@ -26,6 +26,7 @@ import {
   Scale,
   Settings2,
   SlidersHorizontal,
+  Smartphone,
   Sun,
   Trash2,
   Trophy,
@@ -109,6 +110,7 @@ import type {
   WorkoutSetLog,
 } from '../types/training';
 import type { ThemeMode } from '../hooks/useTheme';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import { RenphoMetricsGrid } from './RenphoMetricsGrid';
 import { CoachBanner } from './CoachBanner';
 import { DailyCheckinCard } from './DailyCheckinCard';
@@ -393,7 +395,9 @@ export function Dashboard({
   const [showRenphoImport, setShowRenphoImport] = useState(false);
   const [showScienceInfo, setShowScienceInfo] = useState(false);
   const [showHeaderMenu, setShowHeaderMenu] = useState(false);
+  const [showInstallHint, setShowInstallHint] = useState(false);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
+  const pwaInstall = usePwaInstall();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toastAchievement, setToastAchievement] = useState<AchievementItem | null>(null);
 
@@ -869,6 +873,34 @@ export function Dashboard({
                         <span>{theme === 'light' ? 'Dark Mode aktivieren' : 'Hellen Modus aktivieren'}</span>
                       </span>
                     </button>
+
+                    {!pwaInstall.isInstalled && (
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const result = await pwaInstall.triggerInstall();
+                            if (result === 'manual') {
+                              setShowInstallHint((prev) => !prev);
+                            } else {
+                              setShowInstallHint(false);
+                              setShowHeaderMenu(false);
+                            }
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-950/40"
+                        >
+                          <Smartphone className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                          <span>Als App auf Handy installieren</span>
+                        </button>
+                        {showInstallHint && (
+                          <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-snug text-slate-600 dark:bg-slate-800/80 dark:text-slate-300">
+                            {pwaInstall.isIos
+                              ? 'Tippe unten in Safari auf Teilen (□↑) → „Zum Home-Bildschirm“.'
+                              : 'Tippe oben rechts im Browser auf ⋮ → „App installieren“ oder „Zum Startbildschirm hinzufügen“.'}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {featureSettings.motivation_themes && (
